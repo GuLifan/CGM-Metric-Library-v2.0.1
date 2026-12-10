@@ -1,0 +1,1 @@
+# PATH: configs/compute.yaml | 功能: 总计算块配置：run 命名、时间窗口、事件、指标、QC 与导出参数；默认数据根为 D:\LifanDataAgent\CGM-Metric-Library-v2.0.1\CML_DATA_ROOT_local（占位，待编写）

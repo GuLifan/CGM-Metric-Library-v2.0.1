@@ -1,0 +1,47 @@
+# -*- coding: utf-8 -*-
+
+# PATH: configs/preprocess.yaml
+# VERSION: CGM Metric Library v2.0.1
+# LAST UPDATED: 2026-12-10 LIFANGU
+# INTRODUCTION: 预处理板块配置：数据根、输入/输出目录、批次、格式规则与高级阈值。
+
+# 使用说明：
+#   1. data_root 是仓库外的数据根（本地开发默认值见下；发布后请改成自己的路径或 ${CML_DATA_ROOT}）；
+#   2. input_root / output_root 是相对 data_root 的目录名；
+#   3. batches 中每个批次分别声明输入子目录与输出子目录；
+#   4. 运行：python scripts/start_preprocess.py --config configs/preprocess.yaml
+
+data_root: "D:/LifanDataAgent/CGM-Metric-Library-v2.0.1/CML_DATA_ROOT_local"
+input_root: "00_original"
+output_root: "01_database"
+
+# 批次定义（新增/更换批次数据时同步修改）
+batches:
+  - name: CGMOriginalDataAll_241130
+    subdir: CGMOriginalDataAll_241130
+    output_subdir: CGMOriginalDataAll_241130/batch01
+    description: "旧工程 01_OriginalData，2024-11-30 前批次；5 分钟设备导出；表头多为 日期时间(时分秒)/血糖值"
+    expected_cadence_seconds: 300
+
+  - name: CGMOriginalDataAll_250531
+    subdir: CGMOriginalDataAll_250531
+    output_subdir: CGMOriginalDataAll_250531/batch01
+    description: "旧工程 01_OriginalData，2024-11-30 至 2025-06-01 批次；5 分钟设备导出；表头为 t/v"
+    expected_cadence_seconds: 300
+
+  - name: CGMOriginalDataAll_260331
+    subdir: CGMOriginalDataAll_260331
+    output_subdir: CGMOriginalDataAll_260331/batch01
+    description: "新批次，2025-06-01 起；1 分钟导出（探头实际 5 分钟报告）；表头为 t/v"
+    expected_cadence_seconds: 60
+
+# 高级参数（一般无需修改）
+valid_row_min: 5
+output_header: ["timestamp", "value"]
+value_decimals: 1
+phase_min_concentration: 0.95
+multi_value_max_ratio: 0.01
+multi_value_policy: "discard"
+clock_policy: "reconstruct"
+max_workers: 5
+log_level: "INFO"

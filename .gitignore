@@ -1,0 +1,36 @@
+# PATH: .gitignore
+# VERSION: CGM Metric Library v2.0.1
+# LAST UPDATED: 2026-12-10 LIFANGU
+# INTRODUCTION: 忽略虚拟环境、缓存与本地数据（仓库本身不含患者数据）。
+
+# ---------- 环境与缓存 ----------
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+dist/
+build/
+
+# ---------- 本地数据与输出（仓库外数据根为主，这里兜底） ----------
+CML_DATA_ROOT_local/
+01_database/
+03_runs/
+logs/
+results/
+request/
+*.xlsx
+*.xls
+*.xlsm
+*.csv
+*.tsv
+*.parquet
+*.feather
+
+# 示例数据允许提交
+!examples/**/*.csv
+
+# ---------- 本地配置 ----------
+*.local.yaml
