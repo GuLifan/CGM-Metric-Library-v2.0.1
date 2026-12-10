@@ -1,0 +1,37 @@
+﻿# =============================================================================
+# 文件路径 : .gitignore
+# VERSION: CGM Metric Library v2.0.1
+# LAST UPDATED: 2026-12-08 LIFANGU
+# INTRODUCTION: 禁止提交本地环境、缓存，以及任何本地数据文件（xlsx/csv 等）。
+# =============================================================================
+
+# ---------- 环境与缓存 ----------
+.venv/
+.vscode/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+dist/
+build/
+
+# ---------- 本地数据与输出（严禁上传） ----------
+# 目录级：数据库清洗结果、日志、结果、请求清单
+database/
+logs/
+results/
+request/
+# 文件级：任何本地数据表格（即使放错目录也不上传）
+*.xlsx
+*.xls
+*.xlsm
+*.csv
+*.tsv
+*.parquet
+*.feather
+
+# ---------- 本地配置 ----------
+*.local.yaml
+configs/*.local.yaml

@@ -1,0 +1,26 @@
+# PATH: pyproject.toml
+# VERSION: CGM Metric Library v2.0.1
+# LAST UPDATED: 2026-12-08 LIFANGU
+# INTRODUCTION: 项目根依赖清单（全局）；Preprocess 运行依赖由 uv.lock 精确锁定。
+
+[project]
+name = "cgm-metric-library"
+version = "2.0.1"
+description = "CGM Metric Library v2.0.1：CGM 数据预处理与指标计算"
+requires-python = ">=3.13,<3.14"
+# 全局运行依赖（2026-12-08 本机 .venv 实测版本）
+dependencies = [
+    "openpyxl==3.1.5",
+    "python-calamine==0.10.0",
+    "PyYAML==6.0.4",
+]
+
+# 本项目不是可安装的 Python 包（代码在 preprocess/src 下以包形式运行：python -m src），
+# 因此只做依赖管理，不让 uv 尝试构建/安装项目自身。
+[tool.uv]
+package = false
+
+# 代码风格（与 preprocess/spec/CODING_STANDARD.md 一致）
+[tool.ruff]
+line-length = 100
+target-version = "py313"

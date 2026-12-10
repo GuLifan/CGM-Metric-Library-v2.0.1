@@ -1,0 +1,76 @@
+# PATH: preprocess/preprocess_config.yaml
+# VERSION: CGM Metric Library v2.0.1
+# LAST UPDATED: 2026-12-08 LIFANGU
+# INTRODUCTION: 预处理唯一配置入口（三个路径 + 批次来源 + 高级阈值）。
+#
+# 使用注意：
+#   1. 路径统一使用正斜杠 "/"（或双反斜杠 "\\"），不要使用单反斜杠；
+#   2. UNTREATED_FILES_PATH 是"包含各批次子目录的根目录"；
+#   3. CLEANED_FILES_PATH 与 UNTREATED_FILES_PATH 不能相同、不能互相嵌套；
+#   4. 输出目录结构会严格镜像输入目录结构；输出文件名为
+#      原文件名（"-" 换成 "_"）+ "_CLEANED.csv"。
+# =============================================================================
+
+# -----------------------------------------------------------------------------
+# 用户填写区（必填）
+# -----------------------------------------------------------------------------
+# 原始数据根目录（只读）：其下包含下面 BATCHES 中列出的各批次子目录
+UNTREATED_FILES_PATH: "D:/LifanDataAgent/CGM-Metric-Library-v2.0/01_OriginalData"
+
+# 清洗结果根目录：运行后自动创建；输出目录结构与输入完全一致
+CLEANED_FILES_PATH: "D:/LifanDataAgent/CGM-Metric-Library-v2.0.1/CML v2.0.1/database/XJTUFH_260331"
+
+# 预处理日志目录：每批生成一个日志文件，运行后自动创建
+preprocess_LOGS_PATH: "D:/LifanDataAgent/CGM-Metric-Library-v2.0.1/CML v2.0.1/logs/preprocess"
+
+# -----------------------------------------------------------------------------
+# 批次定义（数据来源说明；新增/更换批次数据时同步修改）
+# -----------------------------------------------------------------------------
+# name                     : 批次名（用于日志与输出目录名）
+# subdir                   : 相对 UNTREATED_FILES_PATH 的子目录
+# description              : 数据来源说明（会写入日志，便于追溯）
+# expected_cadence_seconds : 预期采样间隔（仅用于日志提示，不参与判定）
+BATCHES:
+  - name: CGMOriginalDataAll_241130
+    subdir: CGMOriginalDataAll_241130
+    description: "旧工程 01_OriginalData，2024-11-30 前批次；5 分钟设备导出；表头多为 日期时间(时分秒)/血糖值，少量空白双列"
+    expected_cadence_seconds: 300
+
+  - name: CGMOriginalDataAll_250531
+    subdir: CGMOriginalDataAll_250531
+    description: "旧工程 01_OriginalData，2024-11-30 至 2025-06-01 批次；5 分钟设备导出；表头为 t/v"
+    expected_cadence_seconds: 300
+
+  - name: CGMOriginalDataAll_260331
+    subdir: CGMOriginalDataAll_260331
+    description: "新批次，2025-06-01 起；1 分钟导出（探头实际 5 分钟报告）；表头为 t/v；目录内另有 MatchingRelationship*.csv 映射文件（非 CGM，自动跳过）"
+    expected_cadence_seconds: 60
+
+# -----------------------------------------------------------------------------
+# 高级参数（一般无需修改；修改前请先更新 SPEC/PREPROCESSING_SPEC.md）
+# -----------------------------------------------------------------------------
+# 有效数据行下限：时间可解析且数值可解析（含 0）的行数低于该值时，整文件丢弃并记日志
+VALID_ROW_MIN: 5
+
+# 输出表头（固定契约，不可修改）
+OUTPUT_HEADER: ["timestamp", "value"]
+
+# 输出数值保留小数位（本数据为 1 位小数，如 17.0）
+VALUE_DECIMALS: 1
+
+# 1 分钟文件报告相位最小集中度（行索引 i%5 的众数占比）；低于该值判定相位不可靠并丢弃
+PHASE_MIN_CONCENTRATION: 0.95
+
+# 块内多值比例上限（正常 SPIKE/HOLD 导出应为 0；超过说明可能不是 5 分钟报告导出）
+MULTI_VALUE_MAX_RATIO: 0.01
+
+# 多值块超阈值时的处理策略：discard=丢弃整文件；keep=保留报告行并告警
+MULTI_VALUE_POLICY: "discard"
+
+# 设备时钟跳变（时间回退/秒值跳变/间隔突变）时的策略：
+#   reconstruct=按"首个报告时刻 + k×300 秒"重建名义时间轴
+#   keep_raw   =保留原始时间戳（可能不严格 300 秒）
+CLOCK_POLICY: "reconstruct"
+
+# 并行进程数：0 表示按 CPU 自动（保留 1 核给父进程）；调试时可改为 1 串行
+MAX_WORKERS: 5
