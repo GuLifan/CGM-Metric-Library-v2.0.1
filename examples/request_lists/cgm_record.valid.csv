@@ -1,1 +1,4 @@
-# PATH: examples/request_lists/cgm_record.valid.csv | 功能: 合法的 CGM 数据文件示例（纯合成数据；占位，待编写）
+timestamp,value
+2023-03-13 09:52:30,18.4
+2023-03-13 09:57:30,15.7
+2023-03-13 10:02:30,17.1

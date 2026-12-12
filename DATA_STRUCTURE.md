@@ -2,7 +2,7 @@
 
 > PATH: DATA_STRUCTURE.md
 > VERSION: CGM Metric Library v2.0.1
-> LAST UPDATED: 2026-12-10 LIFANGU
+> LAST UPDATED: 2026-12-12 LIFANGU
 > INTRODUCTION: 说明仓库外的数据根目录如何创建、每个子目录放什么、如何与配置对接。
 
 本仓库**只放代码与文档，不放任何患者数据**。所有原始数据、request list、清洗结果、运行日志、计算结果与交付文件都放在仓库外的**数据根目录**（下称 `CML_DATA_ROOT`）。
@@ -38,10 +38,15 @@ CML_DATA_ROOT/
 │       ├── batch02/
 │       └── manifest.json        # 数据源级别说明（来源/批次/最近任务，可选）
 ├── 02_requests/                 # request list 及一次性合法性校验结果
-│   ├── <request_list>.xlsx
-│   └── <request_list>/
-│       ├── validation_report.xlsx
-│       └── checked.json
+│   └── <批次>/
+│       ├── RL_<request>.csv      # request list（输入，只读）
+│       └── _validated/
+│           └── <request_stem>/   # 一次校验的完整产物
+│               ├── parquet/      # 扁平 Parquet（*.parquet）
+│               ├── index.sqlite  # 六列计算索引
+│               ├── logs/         # 校验日志
+│               ├── qc/           # qc_records.jsonl、qc_summary.json、soft_error_cgm/
+│               └── reports/      # validation_report.csv、manifest.json、配置快照
 ├── 03_runs/                     # 每次计算一个自包含目录（见第 4 节）
 │   └── <日期>_<数据源>_<request_list>_<批次号>/
 ├── 04_archive/                  # 已交付/冻结：整个 run 目录移入
@@ -70,7 +75,7 @@ CML_DATA_ROOT/
 ├── run_manifest.json            # 运行的元数据与输入/输出哈希
 ├── checksums.sha256
 ├── configs/                     # 本次三份配置快照
-├── inputs/matched_files.json    # 匹配后的文件清单（不复制原始数据）
+├── inputs/                      # 输入引用（如校验索引路径；不复制原始数据）
 ├── logs/                        # 本次全部日志
 ├── qc/                          # 本次 QC 记录与报告
 ├── work/                        # 时间窗口等中间数据

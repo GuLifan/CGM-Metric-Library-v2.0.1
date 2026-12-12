@@ -13,9 +13,9 @@
 
 ## 2. 目录与板块边界
 
-- 代码统一放在 `src/cgmlib/`；三个业务板块：`preprocess/`、`validate_match/`、`compute/`。
+- 代码统一放在 `src/cgmlib/`；三个业务板块：`preprocess/`、`validate/`、`compute/`。
 - `core/` 是三个板块共用的横切能力（配置、日志、QC、任务目录、哈希、IO、错误）。
-- **板块之间不得互相 import**；跨板块数据通过文件（manifest、匹配清单）传递，由 `scripts/start_*.py` 编排。
+- **板块之间不得互相 import**；跨板块数据通过文件（manifest、校验索引）传递，由 `scripts/start_*.py` 编排。
 - 板块内部可以自由使用相对导入；板块只能依赖 `core`。
 
 ## 3. 文件头规范（所有文件必须包含）
@@ -48,7 +48,7 @@ Python 文件：
 
 ## 5. 配置规范
 
-- 只有三份块级配置：`configs/preprocess.yaml`、`configs/validate_match.yaml`、`configs/compute.yaml`；
+- 只有三份块级配置：`configs/preprocess.yaml`、`configs/validate.yaml`、`configs/compute.yaml`；
 - 配置中路径优先使用相对 `data_root` 的相对目录；`data_root` 是唯一允许写绝对路径的项（也可用 `${CML_DATA_ROOT}`）；
 - 读取配置统一走 `core/config.py` 的校验工具；配置默认值集中在各板块 `constants.py`。
 

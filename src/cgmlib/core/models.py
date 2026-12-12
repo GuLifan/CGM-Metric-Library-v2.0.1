@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 STAGE_PREPROCESS = "preprocess"
-STAGE_VALIDATE_MATCH = "validate_match"
+STAGE_VALIDATE = "validate"
 STAGE_COMPUTE = "compute"
 
 

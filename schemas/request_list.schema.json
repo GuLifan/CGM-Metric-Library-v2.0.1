@@ -1,1 +1,40 @@
-{"$comment": "PATH: schemas/request_list.schema.json | 功能: request list 合法格式的 JSON Schema（占位，待编写）"}
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "CGM request list row schema",
+  "description": "request list CSV 的逻辑行结构。CSV 文件第一列必须为 patient_id；必需列为 patient_id、admission_time、discharge_time、file_relative_path。",
+  "type": "object",
+  "required": [
+    "patient_id",
+    "admission_time",
+    "discharge_time",
+    "file_relative_path"
+  ],
+  "properties": {
+    "patient_id": {
+      "type": "string",
+      "pattern": "^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$",
+      "description": "住院号或其他形式的编号"
+    },
+    "admission_time": {
+      "type": "string",
+      "description": "入院时间；接受 YYYY-MM-DD HH:MM:SS / YYYY/MM/DD 等格式，校验阶段统一归一化"
+    },
+    "discharge_time": {
+      "type": "string",
+      "description": "出院时间；必须晚于或等于入院时间"
+    },
+    "pump_start_time": {
+      "type": ["string", "null"],
+      "description": "可选。胰岛素泵开始时间；可为空。如需泵相关窗口计算，建议提供"
+    },
+    "pump_end_time": {
+      "type": ["string", "null"],
+      "description": "可选。胰岛素泵结束时间；可为空；如提供则不得早于泵开始时间"
+    },
+    "file_relative_path": {
+      "type": "string",
+      "description": "相对 data_root 的 cleaned CGM CSV 路径；必须为 .csv、不得是绝对路径或包含 .."
+    }
+  },
+  "additionalProperties": true
+}

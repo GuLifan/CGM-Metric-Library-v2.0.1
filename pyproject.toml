@@ -2,17 +2,18 @@
 
 # PATH: pyproject.toml
 # VERSION: CGM Metric Library v2.0.1
-# LAST UPDATED: 2026-12-10 LIFANGU
+# LAST UPDATED: 2026-12-12 LIFANGU
 # INTRODUCTION: 项目依赖与工具配置（项目根，全局共用）。
 
 [project]
 name = "cgm-metric-library"
 version = "2.0.1"
-description = "CGM Metric Library v2.0.1：CGM 数据预处理、校验匹配与指标计算"
+description = "CGM Metric Library v2.0.1：CGM 数据预处理、合法性校验与指标计算"
 requires-python = ">=3.13,<3.14"
 # 运行依赖（2026-12-08 生产环境实测版本）
 dependencies = [
     "openpyxl==3.1.5",
+    "pyarrow==23.0.1",
     "python-calamine==0.10.0",
     "PyYAML==6.0.4",
 ]

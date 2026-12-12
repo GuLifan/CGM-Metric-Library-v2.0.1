@@ -1,0 +1,35 @@
+# -*- coding: utf-8 -*-
+
+# PATH: configs/validate.yaml
+# VERSION: CGM Metric Library v2.0.1
+# LAST UPDATED: 2026-12-12 LIFANGU
+# INTRODUCTION: 合法性校验与索引生成配置：request list、CGM 规则、Parquet/SQLite 输出。
+
+# 使用说明：
+#   1. data_root 是仓库外的数据根；发布时改成自己的路径或 ${CML_DATA_ROOT}；
+#   2. request_list_path 可为相对 data_root 的路径，也可为绝对路径；
+#   3. 输出固定写入 <data_root>/<output_root>/<request_list 文件名去扩展名>/；
+#   4. 运行：python scripts/start_validate.py
+
+data_root: "D:/LifanDataAgent/CGM-Metric-Library-v2.0.1/CML_DATA_ROOT_local"
+request_list_path: "02_requests/XJTUFH260331/RL_GLF2204_TEST.csv"
+output_root: "02_requests/XJTUFH260331/_validated"
+index_name: "index.sqlite"
+index_overwrite: true
+
+request_list:
+  filename_prefix: "RL_"
+  required_columns: ["patient_id", "admission_time", "discharge_time", "file_relative_path"]
+  pump_columns: ["pump_start_time", "pump_end_time"]
+  time_columns: ["admission_time", "discharge_time", "pump_start_time", "pump_end_time"]
+  allowed_encodings: ["utf-8-sig", "utf-8", "gb18030"]
+
+cgm_csv:
+  header: ["timestamp", "value"]
+  cadence_seconds: 300
+  cadence_tolerance_seconds: 3
+  min_rows: 5
+
+parquet:
+  compression: "snappy"
+  overwrite: true

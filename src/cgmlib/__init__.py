@@ -7,7 +7,7 @@
 
 """
     CGM Metric Library 代码包入口。
-    当前包含 preprocess 板块；validate_match 与 compute 板块逐步接入。
+    当前包含 preprocess 与 validate 板块；compute 板块逐步接入。
 """
 
 from __future__ import annotations
