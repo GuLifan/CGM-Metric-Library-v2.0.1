@@ -159,12 +159,18 @@ def run_validation(
             continue
 
         if not cgm.valid and not cgm.retainable:
+            # 过满槽兜底对应 CML2.0.0 ERROR05，按 ERROR 记录；其他硬错误沿用 WARNING
+            hard_severity = (
+                R.SEVERITY_ERROR
+                if cgm.status == R.CG_OVERFULL_SLOT
+                else R.SEVERITY_WARNING
+            )
             outcome = RowOutcome(
                 request=request,
                 cgm=cgm,
                 p_file_relative_path=None,
                 status=cgm.status,
-                severity=R.SEVERITY_WARNING,
+                severity=hard_severity,
                 message=cgm.message,
                 usable=False,
             )

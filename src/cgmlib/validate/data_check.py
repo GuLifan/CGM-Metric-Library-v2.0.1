@@ -23,7 +23,8 @@ from __future__ import annotations
 import csv
 import io
 import math
-from datetime import datetime
+import statistics
+from datetime import datetime, timedelta
 from pathlib import Path
 
 from . import rules as R
@@ -51,6 +52,60 @@ def _has_illegal_chars(text: str) -> bool:
 def _add_example(examples: list[str], text: str) -> None:
     if len(examples) < 5:
         examples.append(text[:160])
+
+
+# clean 5min 过满槽兜底检测：按首个时间戳起每 5 分钟分槽，统计不同时间戳数。
+# 对应 CML2.0.0 的 1min 过满槽 ERROR05；clean 5min 重建后仍保留该检测。
+def find_overfull_slot(
+    timestamps: tuple[datetime, ...] | list[datetime],
+    *,
+    slot_seconds: int = 300,
+    max_distinct: int = 5,
+) -> dict[str, object] | None:
+    unique = sorted(set(timestamps))
+    if not unique:
+        return None
+    origin = unique[0]
+    buckets: dict[int, list[datetime]] = {}
+    for moment in unique:
+        index = int((moment - origin).total_seconds() // slot_seconds)
+        buckets.setdefault(index, []).append(moment)
+    for index in sorted(buckets):
+        inside = buckets[index]
+        if len(inside) <= max_distinct:
+            continue
+        slot_start = origin + timedelta(seconds=slot_seconds * index)
+        slot_end = slot_start + timedelta(seconds=slot_seconds)
+        gaps = [
+            (inside[position + 1] - inside[position]).total_seconds()
+            for position in range(len(inside) - 1)
+        ]
+        intervals = [
+            (unique[position + 1] - unique[position]).total_seconds()
+            for position in range(len(unique) - 1)
+        ]
+        return {
+            "slot_index": index,
+            "slot_start": slot_start,
+            "slot_end": slot_end,
+            "distinct_count": len(inside),
+            "gaps_seconds": gaps,
+            "median_interval_s": statistics.median(intervals) if intervals else None,
+        }
+    return None
+
+
+# 把过满槽详情格式化为 ERROR05 风格消息
+def _format_overfull_slot(overfull: dict[str, object]) -> str:
+    gaps = ", ".join(f"{seconds:g}" for seconds in overfull["gaps_seconds"])
+    median = overfull["median_interval_s"]
+    median_text = "NA" if median is None else f"{median:g}"
+    return (
+        f"ERROR05 过满槽兜底：cleaned 5min 首个过满槽 {overfull['slot_index']} "
+        f"[{overfull['slot_start']:%Y-%m-%d %H:%M:%S}, "
+        f"{overfull['slot_end']:%Y-%m-%d %H:%M:%S}) 有 {overfull['distinct_count']} 个不同时间戳，"
+        f"槽内相邻间隔（秒）[{gaps}]，文件相邻间隔中位数 {median_text} 秒，请核查设备时钟/导出"
+    )
 
 
 # 检查一个 CGM CSV；返回完整检查结果（包含可写 Parquet 的数据）
@@ -160,6 +215,7 @@ def check_cgm_csv(path: Path, config: ValidateConfig) -> CgmCheckResult:
         result.first_timestamp = timestamps[0].strftime("%Y-%m-%d %H:%M:%S")
         result.last_timestamp = timestamps[-1].strftime("%Y-%m-%d %H:%M:%S")
 
+    overfull = find_overfull_slot(timestamps)
     hard_errors = (
         result.blank_lines
         + result.field_count_errors
@@ -169,7 +225,7 @@ def check_cgm_csv(path: Path, config: ValidateConfig) -> CgmCheckResult:
         + result.illegal_chars
     )
     soft_errors = result.non_monotonic + result.bad_intervals
-    result.hard_errors = hard_errors
+    result.hard_errors = hard_errors + (1 if overfull is not None else 0)
     result.soft_errors = soft_errors
     rows_ok = result.rows_valid >= config.min_rows
 
@@ -185,8 +241,8 @@ def check_cgm_csv(path: Path, config: ValidateConfig) -> CgmCheckResult:
         f"间隔异常 {result.bad_intervals}",
     ]
 
-    # 只有节奏/顺序软错误、没有硬错误：保留数据，写专门 QC，交给计算阶段兜底
-    if hard_errors == 0 and rows_ok:
+    # 只有节奏/顺序软错误、没有硬错误、没有过满槽：保留数据，写专门 QC
+    if hard_errors == 0 and rows_ok and overfull is None:
         result.timestamps = tuple(timestamps)
         result.values = tuple(values)
         result.retainable = True
@@ -204,7 +260,9 @@ def check_cgm_csv(path: Path, config: ValidateConfig) -> CgmCheckResult:
 
     # 硬错误：不转 Parquet、不入索引
     result.retainable = False
-    if not rows_ok:
+    if overfull is not None and hard_errors == 0 and rows_ok:
+        result.status = R.CG_OVERFULL_SLOT
+    elif not rows_ok:
         result.status = R.CG_TOO_FEW_ROWS
     elif result.blank_lines:
         result.status = R.CG_BLANK_LINE
@@ -224,5 +282,10 @@ def check_cgm_csv(path: Path, config: ValidateConfig) -> CgmCheckResult:
         result.status = R.CG_BAD_INTERVAL
     else:
         result.status = R.CG_TOO_FEW_ROWS
-    result.message = "；".join(pieces)
+    message = "；".join(pieces)
+    if overfull is not None:
+        detail = _format_overfull_slot(overfull)
+        message = detail if hard_errors == 0 and rows_ok else f"{detail}；{message}"
+        _add_example(result.examples, detail)
+    result.message = message
     return result

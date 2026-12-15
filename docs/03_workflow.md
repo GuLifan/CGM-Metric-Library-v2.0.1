@@ -39,11 +39,12 @@ python scripts/start_validate.py --config configs/validate.yaml
 处理：
 
 1. request list 文件名必须以 `RL_` 开头；第一列必须为 `patient_id`；
-2. 校验行字段、时间、路径、控制字符/注入、重复文件路径；
+2. 校验行字段、时间、路径、控制字符/注入、重复文件路径；只写日期的时间统一补 `12:00:00`（入出院、泵开始、泵停止）；
 3. 对每个合法行检查 cleaned CGM CSV：
    - 表头必须为 `timestamp,value`；
    - 5 分钟节奏，允许 ±3 秒；
    - 无空行/空值/非法字符，时间严格递增；
+   - **过满槽兜底**：任一 5 分钟槽 >5 个不同时间戳 → `CG_OVERFULL_SLOT`（ERROR05 语义），硬错误、不写 Parquet/不入索引；
 4. 合法 CSV 转 Parquet；5 分钟节奏/时间顺序软错误文件报 ERROR 但同样保留；
 5. 合法记录写入六列 SQLite 索引。
 
@@ -82,3 +83,7 @@ request list 或 cleaned CSV 中重新解析出入院时刻。
 
 - `0`：完成并生成索引（允许 WARNING 与保留型 ERROR）；
 - `2`：配置错误、request list 结构性致命错误、或没有可用记录。
+
+## 错误码与警告
+
+每个阶段的错误码/警告含义、级别与处理方式见 `08_error_and_warning_manual.md`。指标口径见 `06_metric_inventory.md`，QC/覆盖规则见 `07_qc_inventory.md`。

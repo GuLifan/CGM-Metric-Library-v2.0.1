@@ -1,1 +1,126 @@
-# PATH: configs/compute.yaml | 功能: 总计算块配置：run 命名、时间窗口、事件、指标、QC 与导出参数；默认数据根为 D:\LifanDataAgent\CGM-Metric-Library-v2.0.1\CML_DATA_ROOT_local（占位，待编写）
+# -*- coding: utf-8 -*-
+
+# PATH: configs/compute.yaml
+# VERSION: CGM Metric Library v2.0.1
+# LAST UPDATED: 2026-12-15 LIFANGU
+# INTRODUCTION: 总计算块配置：时间窗口定义；指标/QC/导出参数待 compute 主流程接入后补充。
+
+# 使用说明：
+#   1. data_root 是仓库外的数据根；发布后改成自己的路径或 ${CML_DATA_ROOT}；
+#   2. windows 定义时间窗口，MODE 说明见 src/cgmlib/compute/window/code_guide.md；
+#   3. 新增窗口只需在 windows 下增加一项，不需要改 window 代码。
+
+data_root: "D:/LifanDataAgent/CGM-Metric-Library-v2.0.1/CML_DATA_ROOT_local"
+
+windows:
+  # CGM 首个有效正血糖时刻起的时间窗口：CGM_FIRST_RANGE
+  - id: DAY01_03
+    mode: CGM_FIRST_RANGE
+    start_offset_hours: 0
+    end_offset_hours: 72
+    description: "CGM 首个有效正血糖起 0-72h"
+  - id: DAY01_05
+    mode: CGM_FIRST_RANGE
+    start_offset_hours: 0
+    end_offset_hours: 120
+    description: "CGM 首个有效正血糖起 0-120h（5 天）"
+  - id: DAY01_07
+    mode: CGM_FIRST_RANGE
+    start_offset_hours: 0
+    end_offset_hours: 168
+    description: "CGM 首个有效正血糖起 0-168h（7 天）"
+  - id: DAY01_14
+    mode: CGM_FIRST_RANGE
+    start_offset_hours: 0
+    end_offset_hours: 336
+    description: "CGM 首个有效正血糖起 0-336h（14 天）"
+  - id: DAY06_11
+    mode: CGM_FIRST_RANGE
+    start_offset_hours: 96
+    end_offset_hours: 264
+    description: "CGM 首个有效正血糖起 96-264h（DAY06-11）"
+  - id: DAY07_14
+    mode: CGM_FIRST_RANGE
+    start_offset_hours: 144
+    end_offset_hours: 336
+    description: "CGM 首个有效正血糖起 144-336h（DAY07-14）"
+  - id: DAY09_14
+    mode: CGM_FIRST_RANGE
+    start_offset_hours: 192
+    end_offset_hours: 336
+    description: "CGM 首个有效正血糖起 192-336h（DAY09-14）"
+
+  # 首个有效正血糖时刻至记录末界（T_last+5min）全部数据
+  - id: DAY_ALL
+    mode: CGM_FULL
+    description: "首个有效正血糖至记录末界（T_last+5min）全部数据"
+
+  # 出院相对窗口：DISCHARGE_RANGE（负偏移=出院前，正偏移=出院后）
+  - id: PRE_DISCHARGE_3D
+    mode: DISCHARGE_RANGE
+    start_offset_hours: -72
+    end_offset_hours: 0
+    description: "出院前 72h"
+  - id: PRE_DISCHARGE_1D
+    mode: DISCHARGE_RANGE
+    start_offset_hours: -24
+    end_offset_hours: 0
+    description: "出院前 24h"
+  - id: PRE_DISCHARGE_ALL
+    mode: DISCHARGE_RANGE
+    end_offset_hours: 0
+    description: "出院前全部时间"
+
+  # 住院期间：[入院, 出院)
+  - id: HOSPITALIZATION
+    mode: HOSPITAL
+    description: "住院期间 [入院, 出院)"
+
+  # 出院后窗口
+  - id: POST_DISCHARGE_3D
+    mode: DISCHARGE_RANGE
+    start_offset_hours: 0
+    end_offset_hours: 72
+    description: "出院后 72h"
+  - id: POST_DISCHARGE_7D
+    mode: DISCHARGE_RANGE
+    start_offset_hours: 0
+    end_offset_hours: 168
+    description: "出院后 168h（7 天）"
+  - id: POST_DISCHARGE_ALL
+    mode: DISCHARGE_RANGE
+    start_offset_hours: 0
+    description: "出院后全部时间"
+
+  # 泵时间期间：[泵开始, 泵结束)；泵缺失时跳过该例并记 INFO
+  - id: PUMP
+    mode: PUMP
+    description: "泵时间期间 [泵开始, 泵结束)"
+
+  # Full7 泵 D1/D3：以泵开始为锚点，泵停不截断；泵缺失/逆序跳过
+  - id: PUMP_D1
+    mode: PUMP_START_RANGE
+    start_offset_hours: 0
+    end_offset_hours: 24
+    description: "泵开始后 0-24h（Full7 D1）"
+  - id: PUMP_D3
+    mode: PUMP_START_RANGE
+    start_offset_hours: 48
+    end_offset_hours: 72
+    description: "泵开始后 48-72h（Full7 D3）"
+
+# Daily 窗口族：逐日展开；不是静态 windows 的替代
+daily_windows:
+  - id: CGM_DAY
+    anchor: cgm_first
+    start_offset_hours: 0
+    day_hours: 24
+    count: 14
+    description: "CGM 首个有效正血糖时刻起 14 个 24h 日"
+  - id: POST_DISCHARGE_DAY
+    anchor: discharge
+    start_offset_hours: 0
+    day_hours: 24
+    min_count: 7
+    extend_to_record_end: true
+    description: "出院起每日 24h，至少 7 天并延续到记录末（末组支持终点）"

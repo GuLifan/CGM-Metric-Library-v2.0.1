@@ -290,6 +290,58 @@ class ValidateTest(unittest.TestCase):
         conn.close()
         self.assertEqual(row, ("", ""))
 
+    def test_overfull_cleaned_five_minute_slot_is_error05_fallback(self) -> None:
+        # clean 5min 兜底：首个 5min 槽内 6 个不同时间戳（50s 间隔）→ ERROR05 语义硬错误
+        overfull = self.data_root / "01_database" / "B" / "OVER_CLEANED.csv"
+        start = datetime(2025, 1, 1, 0, 0, 0)
+        rows = [
+            [(start + timedelta(seconds=50 * index)).strftime("%Y-%m-%d %H:%M:%S"), "6.0"]
+            for index in range(6)
+        ]
+        write_csv(overfull, ["timestamp", "value"], rows)
+        config = self._make_config(
+            rows=[
+                ["P0001", "2025-01-01 00:00:00", "2025-01-01 01:00:00",
+                 "", "", "01_database/B/A_CLEANED.csv"],
+                ["P0002", "2025-01-01 00:00:00", "2025-01-01 01:00:00",
+                 "", "", "01_database/B/OVER_CLEANED.csv"],
+            ]
+        )
+        good = self.data_root / "01_database" / "B" / "A_CLEANED.csv"
+        write_cgm(good)
+
+        result = check_cgm_csv(overfull, config)
+        self.assertFalse(result.valid)
+        self.assertFalse(result.retainable)
+        self.assertEqual(result.status, R.CG_OVERFULL_SLOT)
+        self.assertEqual(result.hard_errors, 1)
+        self.assertIn("ERROR05", result.message)
+        self.assertIn("过满槽", result.message)
+
+        # 同槽恰好 5 个不同时间戳不触发过满槽；仍按软错误保留
+        exactly_five = self.data_root / "01_database" / "B" / "FIVE_CLEANED.csv"
+        offsets = [0, 60, 120, 180, 240, 300]
+        write_csv(
+            exactly_five,
+            ["timestamp", "value"],
+            [
+                [(start + timedelta(seconds=offset)).strftime("%Y-%m-%d %H:%M:%S"), "6.0"]
+                for offset in offsets
+            ],
+        )
+        five = check_cgm_csv(exactly_five, config)
+        self.assertTrue(five.retainable)
+        self.assertEqual(five.status, R.CG_BAD_INTERVAL)
+
+        # 批次中一个过满槽文件被跳过，其余文件正常入索引；errors 计 1
+        logger, qc = self._logger_qc()
+        outcome = run_validation(config, logger, qc)
+        self.assertEqual(outcome.counts["index_rows"], 1)
+        self.assertEqual(outcome.counts["errors"], 1)
+        self.assertEqual(outcome.outcomes[1].status, R.CG_OVERFULL_SLOT)
+        self.assertEqual(outcome.outcomes[1].severity, R.SEVERITY_ERROR)
+        self.assertIsNone(outcome.outcomes[1].p_file_relative_path)
+
 
 if __name__ == "__main__":
     unittest.main()

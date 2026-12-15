@@ -84,7 +84,10 @@ cleaned CGM CSV；未来更智能的匹配可能在 CML v2.0.2 加入，也可�
 - 有效行数不少于 `min_rows`（当前 5）。
 
 **硬错误（丢弃）**：表头错误、空文件、时间格式错误、数值错误、非法字符、
-空行/空值、字段数错误、有效行不足。这类文件不转 Parquet、不进入 SQLite。
+空行/空值、字段数错误、有效行不足，以及 clean 5min 过满槽兜底
+（`CG_OVERFULL_SLOT`，ERROR05 语义：任一 5min 槽 >5 个不同时间戳，
+按首个时间戳起每 5 分钟分槽）。这类文件不转 Parquet、不进入 SQLite；
+`CG_OVERFULL_SLOT` 按 ERROR 记录，其他硬错误按 WARNING 记录。
 
 **软错误（报 ERROR 但保留）**：5 分钟间隔超出 ±3 秒（`CG_BAD_INTERVAL`）
 或时间戳重复/回退（`CG_NON_MONOTONIC`）。这类文件照常转 Parquet、进入 SQLite；
